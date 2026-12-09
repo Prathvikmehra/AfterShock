@@ -25,7 +25,7 @@ jobs:
         uses: docker/metadata-action@v6
         with: { images: "ghcr.io/${{ github.repository }}-${{ matrix.app }}" }
       - if: steps.has.outputs.ok == 'true'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: apps/${{ matrix.app }}
           push: true
