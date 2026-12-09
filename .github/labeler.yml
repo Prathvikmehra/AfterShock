@@ -1,0 +1,7 @@
+"track: frontend":  [{ changed-files: [{ any-glob-to-any-file: "apps/web/**" }] }]
+"track: backend":   [{ changed-files: [{ any-glob-to-any-file: "apps/api/**" }] }]
+"track: ingestion": [{ changed-files: [{ any-glob-to-any-file: "workers/ingestion/**" }] }]
+"track: evals":     [{ changed-files: [{ any-glob-to-any-file: "evals/**" }] }]
+"track: docs":      [{ changed-files: [{ any-glob-to-any-file: ["docs/**", "*.md"] }] }]
+"track: infra":     [{ changed-files: [{ any-glob-to-any-file: ["infra/**", ".github/**"] }] }]
+"track: data":      [{ changed-files: [{ any-glob-to-any-file: "data/**" }] }]

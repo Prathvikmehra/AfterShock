@@ -1,0 +1,37 @@
+name: PR automation
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label-track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          sync-labels: true
+
+  label-size:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          read add del < <(gh api repos/$REPO/pulls/$PR --jq '"\(.additions) \(.deletions)"')
+          total=$((add+del))
+          if   [ $total -lt 50 ];  then size="size: S"
+          elif [ $total -lt 300 ]; then size="size: M"
+          elif [ $total -lt 800 ]; then size="size: L"
+          else size="size: XL (please split)"; fi
+          for l in "size: S" "size: M" "size: L" "size: XL (please split)"; do
+            gh pr edit $PR --repo $REPO --remove-label "$l" 2>/dev/null || true
+          done
+          gh label create "$size" --repo $REPO 2>/dev/null || true
+          gh pr edit $PR --repo $REPO --add-label "$size"
