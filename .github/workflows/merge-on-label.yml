@@ -1,0 +1,15 @@
+name: Merge on label
+on:
+  pull_request_target:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  automerge:
+    if: ${{ github.event.label.name == 'ready-to-merge' && github.event.sender.login == 'Prathvikmehra' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --squash --auto --delete-branch

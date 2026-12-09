@@ -1,0 +1,29 @@
+name: Release inactive claims
+on:
+  schedule: [{ cron: "0 * * * *" }]
+  workflow_dispatch:
+permissions:
+  issues: write
+  pull-requests: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const LIMIT_MS = 30 * 60 * 60 * 1000;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "open", assignee: "*", per_page: 100 });
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              const events = await github.paginate(github.rest.issues.listEvents, { owner, repo, issue_number: issue.number, per_page: 100 });
+              const assigned = events.filter(e => e.event === "assigned").pop();
+              if (!assigned || Date.now() - new Date(assigned.created_at) < LIMIT_MS) continue;
+              const q = `repo:${owner}/${repo} is:pr is:open author:${issue.assignee.login} #${issue.number}`;
+              const { data } = await github.rest.search.issuesAndPullRequests({ q });
+              if (data.total_count > 0) continue; // they opened a PR, keep the claim
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number: issue.number, assignees: issue.assignees.map(a => a.login) });
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number,
+                body: `Released after 30 hours without a linked PR. Comment \`/claim\` to take it again.` });
+            }

@@ -1,0 +1,23 @@
+name: Claim issue
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  issues: write
+jobs:
+  claim:
+    if: ${{ !github.event.issue.pull_request && startsWith(github.event.comment.body, '/claim') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const user = context.payload.comment.user.login;
+            const say = (body) => github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+            if (issue.assignees.length > 0) {
+              return say(`@${user} this issue is already assigned to @${issue.assignees[0].login}.`);
+            }
+            await github.rest.issues.addAssignees({ owner, repo, issue_number: issue.number, assignees: [user] });
+            await say(`Assigned to @${user}. You have **30 hours** to open a PR that says \`Closes #${issue.number}\`, otherwise the issue is released.`);

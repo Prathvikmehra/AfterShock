@@ -1,0 +1,47 @@
+name: PR sync
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  pull-requests: write
+  issues: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const MARK = '<!-- aftershock-missing-link -->';
+            const re = /\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s*:?\s+(?:#(\d+)|https:\/\/github\.com\/[^\/]+\/[^\/]+\/issues\/(\d+))/i;
+            const m = (pr.body || '').match(re);
+
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number });
+            const warning = comments.find(c => c.body.includes(MARK));
+
+            if (!m) {
+              if (!warning) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number,
+                  body: `${MARK}\nNo linked issue found. Please add \`Closes #123\` to the PR **description** (not the title).` });
+              }
+              core.warning('No linked issue in PR description');
+              return;
+            }
+            if (warning) await github.rest.issues.deleteComment({ owner, repo, comment_id: warning.id });
+
+            const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: parseInt(m[1] || m[2], 10) });
+
+            const assignees = issue.assignees.map(a => a.login);
+            if (assignees.length) {
+              await github.rest.issues.addAssignees({ owner, repo, issue_number: pr.number, assignees });
+              if (!assignees.includes(pr.user.login)) {
+                core.warning(`PR author ${pr.user.login} is not the assignee of the linked issue (${assignees.join(', ')})`);
+              }
+            } else {
+              core.warning('Linked issue has no assignee (was it claimed?)');
+            }
+
+            const labels = issue.labels.map(l => l.name).filter(n => /^(track|difficulty):/i.test(n));
+            if (labels.length) await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels });

@@ -1,0 +1,33 @@
+name: Issue auto-label
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const text = `${issue.title} ${issue.body || ''}`.toLowerCase();
+            const map = {
+              'track: frontend':  ['frontend','react','next.js','nextjs','tailwind','ui','drawer','3d','map'],
+              'track: backend':   ['backend','fastapi','api','endpoint','retrieval','pgvector','postgres','rag','auth'],
+              'track: ingestion': ['ingestion','parser','chunk','embedding','worker','openapi'],
+              'track: evals':     ['eval','benchmark','metric','recall','baseline'],
+              'track: docs':      ['docs','documentation','readme','adr','guide'],
+              'track: infra':     ['docker','ci','workflow','github actions','migration','deploy'],
+              'track: data':      ['sample workspace','synthetic','dataset','fixtures'],
+              'bug':              ['bug','crash','broken','regression'],
+              'enhancement':      ['feature','enhancement','improve','add support'],
+            };
+            const labels = new Set();
+            for (const [label, words] of Object.entries(map)) {
+              if (words.some(w => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}([^a-z0-9]|$)`).test(text))) labels.add(label);
+            }
+            if (labels.size) {
+              await github.rest.issues.addLabels({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, labels: [...labels] });
+            }
