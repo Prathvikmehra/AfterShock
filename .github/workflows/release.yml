@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix: { app: [web, api] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: has
         run: '[ -f apps/${{ matrix.app }}/Dockerfile ] && echo "ok=true" >> $GITHUB_OUTPUT || echo "ok=false" >> $GITHUB_OUTPUT'
       - if: steps.has.outputs.ok == 'true'
@@ -36,6 +36,6 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: gh release create "${{ github.ref_name }}" --generate-notes

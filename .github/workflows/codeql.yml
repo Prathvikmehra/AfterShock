@@ -16,7 +16,7 @@ jobs:
           - { language: javascript-typescript, pattern: '\.(js|jsx|ts|tsx)$' }
           - { language: python, pattern: '\.py$' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: has
         run: |
           if git ls-files | grep -Eq '${{ matrix.pattern }}'; then
