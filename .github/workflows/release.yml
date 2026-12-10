@@ -12,11 +12,11 @@ jobs:
     strategy:
       matrix: { app: [web, api] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: has
         run: '[ -f apps/${{ matrix.app }}/Dockerfile ] && echo "ok=true" >> $GITHUB_OUTPUT || echo "ok=false" >> $GITHUB_OUTPUT'
       - if: steps.has.outputs.ok == 'true'
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       - if: steps.has.outputs.ok == 'true'
         uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
@@ -36,6 +36,6 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: gh release create "${{ github.ref_name }}" --generate-notes
