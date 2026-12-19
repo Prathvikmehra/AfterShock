@@ -1,0 +1,76 @@
+openapi: 3.1.0
+info:
+  title: Synthetic Checkout API
+  version: 1.8.0
+  description: >
+    Synthetic API used by the AFTERSHOCK sample workspace. All identifiers and
+    values are fabricated.
+servers:
+  - url: http://localhost:8080
+paths:
+  /checkouts:
+    post:
+      operationId: createCheckout
+      summary: Create a checkout and authorize payment
+      x-service-dependencies:
+        - service: inventory-service
+          origin: specification
+          reason: Reserve stock before authorizing payment.
+        - service: payment-adapter
+          origin: specification
+          reason: Authorize the payment through the adapter.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '201':
+          description: Checkout accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkout'
+        '409':
+          description: Stock could not be reserved
+  /checkouts/{checkoutId}:
+    get:
+      operationId: getCheckout
+      summary: Read a checkout
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Checkout found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkout'
+components:
+  schemas:
+    CheckoutRequest:
+      type: object
+      required: [cartId, paymentReference]
+      properties:
+        cartId:
+          type: string
+        paymentReference:
+          type: string
+          description: Synthetic opaque reference; never a real credential.
+    Checkout:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [reserved, authorized, failed]
+        reservationExpiresAt:
+          type: string
+          format: date-time
