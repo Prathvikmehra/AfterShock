@@ -1,0 +1,15 @@
+# Synthetic runtime configuration for the sample workspace.
+# Values are fabricated and safe to commit.
+source_version: "1.8"
+services:
+  checkout-service:
+    timeout_ms: 3000
+    max_retries: 3
+    retry_backoff_ms: 250
+  payment-adapter:
+    provider_latency_budget_ms: 5000
+    max_retries: 2
+  inventory-service:
+    reservation_ttl_seconds: 900
+    reservation_timeout_ms: 400
+    max_retries: 0
