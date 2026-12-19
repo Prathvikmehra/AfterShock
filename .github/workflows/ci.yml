@@ -17,12 +17,16 @@ jobs:
     outputs:
       web: ${{ steps.f.outputs.web }}
       api: ${{ steps.f.outputs.api }}
+      ingestion: ${{ steps.f.outputs.ingestion }}
+      evals: ${{ steps.f.outputs.evals }}
     steps:
       - uses: actions/checkout@v7
       - id: f
         run: |
           [ -f apps/web/package.json ] && echo "web=true" >> $GITHUB_OUTPUT || echo "web=false" >> $GITHUB_OUTPUT
           [ -f apps/api/pyproject.toml ] && echo "api=true" >> $GITHUB_OUTPUT || echo "api=false" >> $GITHUB_OUTPUT
+          [ -f workers/ingestion/pyproject.toml ] && echo "ingestion=true" >> $GITHUB_OUTPUT || echo "ingestion=false" >> $GITHUB_OUTPUT
+          [ -f evals/pyproject.toml ] && echo "evals=true" >> $GITHUB_OUTPUT || echo "evals=false" >> $GITHUB_OUTPUT
 
   web:
     needs: detect
@@ -71,10 +75,38 @@ jobs:
       - uses: gitleaks/gitleaks-action@v3
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
 
+  ingestion:
+    needs: detect
+    if: needs.detect.outputs.ingestion == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: workers/ingestion } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: workers/ingestion/pyproject.toml }
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
+  evals:
+    needs: detect
+    if: needs.detect.outputs.evals == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: evals } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install pytest ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
   # Make THIS the only required status check in branch protection
   ci-gate:
     if: always()
-    needs: [detect, web, api, secrets-scan]
+    needs: [detect, web, api, ingestion, evals, secrets-scan]
     runs-on: ubuntu-latest
     steps:
       - run: |
