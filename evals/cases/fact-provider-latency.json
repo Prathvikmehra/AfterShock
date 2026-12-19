@@ -1,0 +1,9 @@
+{
+  "id": "fact-provider-latency",
+  "workspace_id": "workspace-sample",
+  "as_of_version": "v1.8",
+  "proposal": "How long can an external provider authorization request take?",
+  "expected_claim_types": ["fact"],
+  "expected_evidence_paths": ["v1.8/docs/payment-adapter.md"],
+  "should_be_unknown": false
+}

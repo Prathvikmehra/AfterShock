@@ -1,0 +1,12 @@
+{
+  "id": "inference-short-timeout",
+  "workspace_id": "workspace-sample",
+  "as_of_version": "v1.8",
+  "proposal": "If the checkout timeout is 3000 ms, might valid provider requests be retried?",
+  "expected_claim_types": ["inference"],
+  "expected_evidence_paths": [
+    "v1.8/config/services.yaml",
+    "v1.8/docs/payment-adapter.md"
+  ],
+  "should_be_unknown": false
+}

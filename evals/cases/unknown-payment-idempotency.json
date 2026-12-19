@@ -1,0 +1,9 @@
+{
+  "id": "unknown-payment-idempotency",
+  "workspace_id": "workspace-sample",
+  "as_of_version": "v1.8",
+  "proposal": "Is the payment adapter idempotent when retrying an authorization?",
+  "expected_claim_types": ["unknown"],
+  "expected_evidence_paths": [],
+  "should_be_unknown": true
+}
