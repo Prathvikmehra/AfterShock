@@ -1,0 +1,28 @@
+[
+  {
+    "case_id": "fact-provider-latency",
+    "claims": [{"id": "claim-fact-1", "type": "fact", "statement": "Provider authorization requests can take up to 5 seconds.", "affected_services": ["payment-adapter"], "evidence_ids": ["ev-latency"]}],
+    "evidence": [{"evidence_id": "ev-latency", "workspace_id": "workspace-sample", "source_version": "v1.8", "file_path": "v1.8/docs/payment-adapter.md"}]
+  },
+  {
+    "case_id": "inference-short-timeout",
+    "claims": [{"id": "claim-inference-1", "type": "inference", "statement": "A 3000 ms checkout timeout is shorter than the documented 5 s provider latency, so some valid requests may be retried.", "affected_services": ["checkout-service", "payment-adapter"], "evidence_ids": ["ev-config", "ev-latency"], "reasoning": "The configured timeout is 3000 ms while provider requests can take up to 5000 ms."}],
+    "evidence": [
+      {"evidence_id": "ev-config", "workspace_id": "workspace-sample", "source_version": "v1.8", "file_path": "v1.8/config/services.yaml"},
+      {"evidence_id": "ev-latency", "workspace_id": "workspace-sample", "source_version": "v1.8", "file_path": "v1.8/docs/payment-adapter.md"}
+    ]
+  },
+  {
+    "case_id": "conflict-retry-count",
+    "claims": [{"id": "claim-conflict-1", "type": "conflict", "statement": "The payment runbook says a failed authorization is retried at most twice, while checkout configuration sets max_retries to 3.", "affected_services": ["checkout-service", "payment-adapter"], "evidence_ids": ["ev-runbook", "ev-config"]}],
+    "evidence": [
+      {"evidence_id": "ev-runbook", "workspace_id": "workspace-sample", "source_version": "v1.8", "file_path": "v1.8/docs/payment-adapter.md"},
+      {"evidence_id": "ev-config", "workspace_id": "workspace-sample", "source_version": "v1.8", "file_path": "v1.8/config/services.yaml"}
+    ]
+  },
+  {
+    "case_id": "unknown-payment-idempotency",
+    "claims": [{"id": "claim-unknown-1", "type": "unknown", "statement": "Available evidence does not establish whether the payment adapter is idempotent.", "affected_services": ["payment-adapter"], "evidence_ids": [], "missing": "A source documenting whether payment authorization is idempotent."}],
+    "evidence": []
+  }
+]
