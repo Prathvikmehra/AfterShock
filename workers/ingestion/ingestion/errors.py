@@ -7,6 +7,7 @@ class IngestionFailureReason(StrEnum):
     EMPTY_DOCUMENT = "empty_document"
     INVALID_ENCODING = "invalid_encoding"
     OVERSIZED_DOCUMENT = "oversized_document"
+    MALFORMED_DOCUMENT = "malformed_document"
 
 
 class IngestionError(ValueError):
@@ -28,3 +29,7 @@ class InvalidEncodingError(IngestionError):
 
 class OversizedDocumentError(IngestionError):
     reason = IngestionFailureReason.OVERSIZED_DOCUMENT
+
+
+class MalformedDocumentError(IngestionError):
+    reason = IngestionFailureReason.MALFORMED_DOCUMENT
