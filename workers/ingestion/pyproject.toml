@@ -7,7 +7,7 @@ name = "aftershock-ingestion"
 version = "0.1.0"
 description = "Deterministic ingestion parsers and chunkers for AFTERSHOCK"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
 dev = [
