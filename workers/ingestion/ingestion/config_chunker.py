@@ -1,8 +1,8 @@
 """Deterministic chunker for YAML and JSON configuration files.
 
 Emits one chunk per service under a top-level ``services`` mapping and one for
-every other top-level section, in document order. A service section that names
-another service gives a relationship.
+every other top-level section, in document order. The ``depends_on`` of a service
+section gives relationships.
 """
 
 from __future__ import annotations
@@ -46,12 +46,11 @@ def chunk_config(
         if not services:
             chunks.append(document.chunk(section, (section.key,)))
             continue
-        known = {service.key for service in services}
         for service in services:
             chunk = document.chunk(service, (SERVICES_KEY, service.key))
             chunks.append(chunk)
             # dict.fromkeys removes repeated names and keeps their order.
-            for target in dict.fromkeys(_named_services(document, service.value, known)):
+            for target in dict.fromkeys(_dependencies(document, service.value)):
                 if target != service.key:
                     relationships.append(
                         Relationship(
@@ -64,26 +63,15 @@ def chunk_config(
     return StructuredDocument(tuple(chunks), tuple(relationships))
 
 
-def _named_services(document: Document, node: yaml.Node, known: set[str]) -> Iterator[str]:
-    """Services that a section names: in ``depends_on``, or as a value that is a known service."""
+def _dependencies(document: Document, node: yaml.Node) -> Iterator[str]:
+    """Services in ``depends_on``.
+
+    Other values are left out even when they equal a service name, because
+    ``image: redis`` or ``POSTGRES_USER: postgres`` does not state a dependency.
+    """
     for entry in document.entries(node):
         if entry.key == DEPENDS_ON_KEY:
             yield from _depends_on(document, entry.value)
-    pending = [node]
-    visited: set[int] = set()
-    while pending:
-        current = pending.pop()
-        # Aliases can share a node or point back to a parent.
-        if id(current) in visited:
-            continue
-        visited.add(id(current))
-        if isinstance(current, yaml.ScalarNode):
-            if current.value in known:
-                yield current.value
-        elif isinstance(current, yaml.MappingNode):
-            pending.extend(value for _, value in reversed(current.value))
-        else:
-            pending.extend(reversed(current.value))
 
 
 def _depends_on(document: Document, node: yaml.Node) -> Iterator[str]:
