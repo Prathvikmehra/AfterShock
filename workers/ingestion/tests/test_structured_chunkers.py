@@ -140,12 +140,8 @@ def test_config_links() -> None:
     text = """services:
   web:
     depends_on: [api, cache]
-    upstream: api
-    note: talks to stock
   api:
-    calls:
-      - target: stock
-    self: api
+    depends_on: [api, stock, stock]
   stock:
     depends_on:
       db: {condition: healthy}
@@ -159,6 +155,19 @@ def test_config_links() -> None:
     ]
     assert {r.origin for r in document.relationships} == {RelationshipOrigin.CONFIGURATION}
     assert document.relationships[2].evidence.heading_path == ("services", "api")
+
+
+def test_a_value_that_equals_a_service_name_is_not_a_link() -> None:
+    text = """services:
+  web:
+    image: redis
+    environment: {POSTGRES_USER: postgres, MODE: api}
+    upstream: api
+  api: {nested: {depends_on: [web]}}
+  postgres: {}
+  redis: {}
+"""
+    assert links(config(text)) == []
 
 
 def test_services_that_are_not_a_mapping_stay_one_section() -> None:
